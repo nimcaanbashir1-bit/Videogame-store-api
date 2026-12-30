@@ -1,8 +1,13 @@
 package org.yearup.controllers;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import org.yearup.models.ShoppingCart;
+import org.yearup.models.ShoppingCartItem;
+import org.yearup.service.ProductService;
 import org.yearup.service.ShoppingCartService;
 import org.yearup.service.UserService;
 
@@ -17,11 +22,13 @@ public class ShoppingCartController
 {
     private final ShoppingCartService shoppingCartService;
     private final UserService userService;
+    private final ProductService productService;
 
-    public ShoppingCartController(ShoppingCartService shoppingCartService, UserService userService)
+    public ShoppingCartController(ShoppingCartService shoppingCartService, UserService userService, ProductService productService)
     {
         this.shoppingCartService = shoppingCartService;
         this.userService = userService;
+        this.productService = productService;
     }
 
     //==== GET /cart
@@ -31,18 +38,30 @@ public class ShoppingCartController
         return shoppingCartService.getByUserId(getUserId(principal));
     }
 
-    // add a POST method to add a product to the cart - the url should be
-    // https://localhost:8080/cart/products/15  (15 is the productId to be added)
-    // return the updated cart with status 201 Created
+    //==== POST /cart/products/15
+    @PostMapping("products/{productId}")
+    public ResponseEntity<ShoppingCart> addProduct(@PathVariable int productId, Principal principal)
+    {
+        if (productService.getById(productId) == null)
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
 
+        ShoppingCart cart = shoppingCartService.addProduct(getUserId(principal), productId);
+        return ResponseEntity.status(HttpStatus.CREATED).body(cart);
+    }
 
-    // add a PUT method to update an existing product in the cart - the url should be
-    // https://localhost:8080/cart/products/15  (15 is the productId to be updated)
-    // the BODY should be a ShoppingCartItem - quantity is the only value that will be updated; return the cart (200 OK)
+    //==== PUT /cart/products/15
+    @PutMapping("products/{productId}")
+    public ShoppingCart updateProduct(@PathVariable int productId, @RequestBody ShoppingCartItem item, Principal principal)
+    {
+        return shoppingCartService.updateQuantity(getUserId(principal), productId, item.getQuantity());
+    }
 
-
-    // add a DELETE method to clear all products from the current users cart
-    // https://localhost:8080/cart  - return the (now empty) cart so the front end can refresh it (200 OK)
+    //==== DELETE /cart
+    @DeleteMapping("")
+    public ShoppingCart clearCart(Principal principal)
+    {
+        return shoppingCartService.clearCart(getUserId(principal));
+    }
 
     //==== Find the id of whoever is logged in
     private int getUserId(Principal principal)
