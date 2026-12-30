@@ -1,6 +1,7 @@
 package org.yearup.service;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.yearup.models.CartItem;
 import org.yearup.models.ShoppingCart;
 import org.yearup.models.ShoppingCartItem;
@@ -55,5 +56,25 @@ public class ShoppingCartService
         return getByUserId(userId);
     }
 
-    // add additional methods here
+    //==== Change the quantity, only if the product is already in the cart
+    public ShoppingCart updateQuantity(int userId, int productId, int quantity)
+    {
+        CartItem row = shoppingCartRepository.findByUserIdAndProductId(userId, productId);
+
+        if (row != null)
+        {
+            row.setQuantity(quantity);
+            shoppingCartRepository.save(row);
+        }
+
+        return getByUserId(userId);
+    }
+
+    //==== Empty the cart
+    @Transactional
+    public ShoppingCart clearCart(int userId)
+    {
+        shoppingCartRepository.deleteByUserId(userId);
+        return new ShoppingCart();
+    }
 }
